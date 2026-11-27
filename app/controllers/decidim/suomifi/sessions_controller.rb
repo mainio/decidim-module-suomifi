@@ -20,7 +20,12 @@ module Decidim
           # Check if the user was already signed out by another service and
           # redirect directly to the SLO callback in this case as we do not
           # need to sign out the user again (the request would fail).
+
+          # Sessions are scoped by the user to the organization
+          # rubocop:disable Decidim/OrganizationScopedFinder
           suomifi_session = Decidim::Suomifi::Session.find_by(saml_uid:, saml_session_index:)
+          # rubocop:enable Decidim/OrganizationScopedFinder
+
           session_ended = suomifi_session&.ended?
           suomifi_session&.destroy!
           return redirect_to(slo_callback_user_session_path(success: "1")) if session_ended
@@ -57,7 +62,11 @@ module Decidim
         logout_request = request.env["omniauth.saml_request"]
         return redirect_to(decidim.root_path) unless logout_request
 
+        # Sessions are scoped by the user to the organization
+        # rubocop:disable Decidim/OrganizationScopedFinder
         suomifi_session = Decidim::Suomifi::Session.find_by(saml_uid: logout_request.name_id)
+        # rubocop:enable Decidim/OrganizationScopedFinder
+
         raise OmniAuth::Strategies::SAML::ValidationError, "SAML failed to process LogoutRequest" unless suomifi_session
 
         # Mark the Suomi.fi session as ended
